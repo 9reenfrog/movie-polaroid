@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f0e9">
+<title>MAKE A MOVIE POLAROID</title>
+<style>
+  :root {
+    --paper: #f8f7f3;
+    --ink: #24231f;
+    --muted: #858178;
+    --line: #e5e1d8;
+    --accent: #a76543;
+    --accent-dark: #865037;
+    --panel: #fffefa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+    min-height: 100vh;
+  }
+  .page { max-width: 1360px; margin: 0 auto; padding: 34px 42px 54px; }
+  header {
+    display: flex; align-items: center; justify-content: flex-start;
+    padding: 0 2px 26px; border-bottom: 1px solid var(--line);
+  }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 4.2vw, 43px); font-weight: 400; letter-spacing: -.045em; margin: 0; }
+  main { display: grid; grid-template-columns: minmax(330px, 410px) minmax(400px, 1fr); gap: clamp(36px, 7vw, 100px); padding-top: 34px; align-items: start; }
+  .controls { display: flex; flex-direction: column; gap: 25px; }
+  .section { border-bottom: 1px solid var(--line); padding-bottom: 23px; }
+  .section:last-child { border-bottom: 0; }
+  .section-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .section-heading h2 { font-size: 12px; letter-spacing: .13em; margin: 0; font-weight: 750; }
+  .section-heading span { color: #aaa59a; font-size: 10px; letter-spacing: .08em; }
+  .source-actions { display: grid; grid-template-columns: minmax(112px, .78fr) minmax(0, 1.22fr); gap: 10px; align-items: stretch; }
+  .upload-box {
+    min-height: 146px; border: 1px dashed #c9c2b5; border-radius: 5px; padding: 13px 9px;
+    background: rgba(255,255,255,.35); text-align: center; cursor: pointer; transition: .18s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .upload-box:hover, .upload-box.dragover { background: #fffefa; border-color: var(--accent); }
+  .upload-icon { width: 22px; height: 22px; margin: 0 auto 7px; color: var(--accent); flex: 0 0 auto; }
+  .upload-title { font-size: 11px; line-height: 1.45; font-weight: 650; margin: 0 0 5px; overflow-wrap: anywhere; }
+  .upload-hint { color: var(--muted); font-size: 9px; line-height: 1.45; margin: 0; }
+  .poster-search-box { margin: 0; padding: 11px; border: 1px solid #e5dfd4; background: #f4f1eb; border-radius: 4px; min-width: 0; }
+  .poster-search-title { margin: 0 0 8px; color: #625d54; font-size: 10px; font-weight: 750; letter-spacing: .08em; }
+  .poster-search-box .field { margin-top: 8px; }
+  .poster-search-box input[type=text], .poster-search-box select { min-height: 35px; padding: 0 8px; font-size: 11px; }
+  .poster-search-actions { display: grid; grid-template-columns: 1fr; gap: 7px; margin-top: 8px; }
+  .poster-search-btn { min-height: 35px; padding: 6px 8px; border: 1px solid #d8d0c3; border-radius: 3px; background: #fffefa; color: #514b42; font-size: 10px; font-weight: 700; cursor: pointer; transition: .18s ease; }
+  .poster-search-btn:hover { border-color: var(--accent); color: var(--accent-dark); background: white; }
+  .poster-search-btn.featured { background: #292722; border-color: #292722; color: white; }
+  .poster-search-btn.featured:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .poster-paste-note { margin: 10px 0 0; padding-left: 10px; border-left: 2px solid #c5a58e; color: #736c61; font-size: 10px; line-height: 1.55; }
+  input[type=file] { display: none; }
+  .field { margin-top: 15px; }
+  label { display: block; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #68645c; margin: 0 0 7px; }
+  input[type=text], input[type=date], select {
+    width: 100%; min-height: 42px; border: 1px solid #ded9cf; border-radius: 3px;
+    background: #fffefa; padding: 0 12px; font: inherit; color: var(--ink); font-size: 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(167,101,67,.09); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .hint { font-size: 10px; color: #999388; line-height: 1.55; margin: 7px 0 0; }
+  .range-row { display: flex; align-items: center; gap: 12px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range-value { font-size: 11px; color: var(--muted); min-width: 36px; text-align: right; }
+  .stars-control { display: flex; align-items: center; gap: 5px; }
+  .star-pair { display: flex; width: 34px; height: 38px; cursor: pointer; position: relative; }
+  .star-half { width: 50%; border: 0; padding: 0; background: transparent; cursor: pointer; overflow: hidden; }
+  .star-half svg { width: 34px; height: 34px; display: block; pointer-events: none; }
+  .star-half.left svg { transform: translateX(0); }
+  .star-half.right svg { transform: translateX(-17px); }
+  .rating-number { margin-left: 8px; color: var(--accent-dark); font: 16px Georgia, serif; min-width: 42px; }
+  .rating-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .visit-count-control { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+  .visit-count-control label { margin: 0; white-space: nowrap; font-size: 10px; }
+  .visit-count-input {
+    width: 64px !important; min-height: 36px !important; padding: 0 7px !important; text-align: center;
+    border: 1px solid #ded9cf; border-radius: 3px; background: #fffefa;
+    font: inherit; font-size: 12px; color: var(--ink); outline: none;
+  }
+  .actions { display: flex; gap: 9px; padding-top: 2px; }
+  button { font: inherit; }
+  .primary, .secondary {
+    min-height: 45px; border-radius: 3px; cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: .06em; transition: .18s ease;
+  }
+  .primary { background: var(--ink); color: white; border: 1px solid var(--ink); flex: 1; }
+  .primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .primary:disabled { opacity: .38; cursor: not-allowed; }
+  .secondary { padding: 0 16px; color: #625d54; border: 1px solid #d9d3c8; background: transparent; }
+  .secondary:hover { background: #fffefa; }
+  .preview-area { position: sticky; top: 28px; display: flex; flex-direction: column; align-items: center; }
+  .preview-top { width: min(100%, 590px); display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .preview-top h2 { margin: 0; font-size: 10px; letter-spacing: .16em; }
+  .ratio-control { display: flex; align-items: center; gap: 9px; }
+  .ratio-control label { margin: 0; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+  #ratioSelect { width: auto; min-width: 160px; min-height: 34px; padding: 0 30px 0 10px; font-size: 11px; }
+  .canvas-wrap { width: min(100%, 530px); position: relative; filter: drop-shadow(0 17px 25px rgba(49,42,31,.12)); }
+  canvas { width: 100%; height: auto; display: block; background: white; touch-action: pan-y; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  .preview-caption { color: #9b958a; font-size: 10px; margin: 17px 0 0; text-align: center; line-height: 1.6; }
+  .footer { margin-top: 38px; padding-top: 17px; border-top: 1px solid var(--line); color: #a19b90; font-size: 9px; letter-spacing: .08em; display: flex; justify-content: space-between; gap: 12px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; background: #24231f; color: #fff; padding: 11px 17px; border-radius: 3px; font-size: 11px; transition: .22s ease; z-index: 10; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 850px) {
+    .page { padding: 24px 20px 35px; }
+    header { align-items: flex-start; }
+    main { grid-template-columns: 1fr; gap: 34px; }
+    .preview-area { position: static; grid-row: 1; }
+    .controls { max-width: 590px; width: 100%; margin: 0 auto; }
+    .canvas-wrap { width: min(100%, 440px); }
+  }
+  @media (max-width: 430px) {
+    .preview-top { align-items: flex-start; gap: 12px; }
+    .ratio-control { gap: 5px; }
+    #ratioSelect { min-width: 135px; font-size: 10px; }
+  }
+  @media (max-width: 430px) {
+    .page { padding: 20px 15px 30px; }
+    .two-col { grid-template-columns: 1fr; gap: 0; }
+    .source-actions { grid-template-columns: minmax(104px, .72fr) minmax(0, 1.28fr); gap: 8px; }
+    .upload-box { min-height: 140px; padding: 10px 6px; }
+    .poster-search-box { padding: 9px; }
+    .poster-search-box input[type=text], .poster-search-box select { font-size: 10px; }
+    .star-pair { width: 31px; }
+    .star-half svg { width: 31px; height: 31px; }
+    .star-half.right svg { transform: translateX(-15.5px); }
+    .rating-settings-row { align-items: flex-start; flex-direction: column; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>MAKE A MOVIE POLAROID</h1>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="폴라로이드 설정">
+      <div class="section">
+        <div class="section-heading"><h2>01 / PHOTO & POSTER</h2><span>검색 또는 직접 추가</span></div>
+        <div class="source-actions">
+          <label class="upload-box" id="uploadBox" for="photoInput">
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            <p class="upload-title" id="uploadTitle">사진 직접 추가</p>
+            <p class="upload-hint">JPG · PNG · WEBP 등</p>
+          </label>
+          <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+          <div class="poster-search-box">
+            <p class="poster-search-title">POSTER SEARCH</p>
+            <div class="field">
+              <label for="posterMovie">영화 제목</label>
+              <input id="posterMovie" type="text" placeholder="예: 인터스텔라" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="posterFormat">포스터 종류 / 상영 포맷</label>
+              <select id="posterFormat">
+                <option value="">전체 포스터</option>
+                <option value="일반">일반 포스터</option>
+                <option value="IMAX">IMAX</option>
+                <option value="Dolby Cinema">Dolby Cinema</option>
+                <option value="4DX">4DX</option>
+                <option value="SCREENX">SCREENX</option>
+                <option value="MX4D">MX4D</option>
+                <option value="3D">3D</option>
+                <option value="스페셜 한정판">스페셜 / 한정판</option>
+                <option value="티저">티저 포스터</option>
+                <option value="캐릭터">캐릭터 포스터</option>
+              </select>
+            </div>
+            <div class="poster-search-actions">
+              <button class="poster-search-btn featured" id="googleImageSearchBtn" type="button">전체 이미지 검색 ↗</button>
+            </div>
+          </div>
+        </div>
+        <p class="poster-paste-note">검색 결과에서 포스터 이미지를 복사한 뒤 이 페이지로 돌아와 <b>Ctrl + V</b>를 누르거나, 왼쪽 영역에 파일을 끌어다 놓으세요.</p>
+        <div class="field">
+          <label for="zoom">사진 확대 / 축소</label>
+          <div class="range-row"><input id="zoom" type="range" min="1" max="2.5" step="0.01" value="1"><span class="range-value" id="zoomValue">1.00×</span></div>
+          <p class="hint">미리보기 사진 영역을 드래그해 위치를 조정할 수 있습니다.</p>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-heading"><h2>02 / DETAILS</h2><span>관람 정보</span></div>
+        <div class="field">
+          <label for="movieDate">관람 날짜</label>
+          <input id="movieDate" type="date">
+        </div>
+        <div class="field">
+          <label for="brand">영화관 브랜드</label>
+          <select id="brand">
+            <option value="전체">전체 영화관</option>
+            <option value="CGV">CGV</option>
+            <option value="롯데시네마">롯데시네마</option>
+            <option value="메가박스">메가박스</option>
+            <option value="씨네Q">씨네Q</option>
+            <option value="기타">독립·예술영화관 / 기타</option>
+          </select>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="region">지역</label>
+            <select id="region">
+              <option value="전체">전체 지역</option>
+              <option>서울</option><option>경기</option><option>인천</option><option>강원</option>
+              <option>대전</option><option>세종</option><option>충북</option><option>충남</option>
+              <option>대구</option><option>부산</option><option>울산</option><option>경북</option><option>경남</option>
+              <option>광주</option><option>전북</option><option>전남</option><option>제주</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cinema">영화관 지점</label>
+            <input id="cinema" type="text" list="cinemaOptions" placeholder="지점명 검색 / 직접 입력" autocomplete="off">
+            <datalist id="cinemaOptions"></datalist>
+          </div>
+        </div>
+        <div class="field">
+          <label for="hallFormat">상영관 포맷</label>
+          <select id="hallFormat">
+            <option value="일반관">일반관</option>
+            <option value="IMAX">IMAX</option>
+            <option value="Dolby Cinema">Dolby Cinema</option>
+            <option value="Dolby Atmos">Dolby Atmos</option>
+            <option value="4DX">4DX</option>
+            <option value="SCREENX">SCREENX</option>
+            <option value="4DX SCREEN">4DX SCREEN</option>
+            <option value="MX4D">MX4D</option>
+            <option value="THE BOUTIQUE">THE BOUTIQUE</option>
+            <option value="기타 특별관">기타 특별관</option>
+          </select>
+          <p class="hint">해당 지점에서 실제 운영하는 특별관을 선택하세요. 선택한 포맷은 폴라로이드에 영화관 이름과 함께 표시됩니다.</p>
+        </div>
+        <p class="hint">주요 멀티플렉스 지점을 기본 제공하며, 목록에 없는 극장은 지점명을 직접 입력할 수 있습니다.</p>
+      </div>
+
+      <div class="section">
+        <div class="section-heading"><h2>03 / RATING</h2><span>0.5점 단위</span></div>
+        <div class="rating-settings-row">
+          <div>
+            <label>나의 별점</label>
+            <div class="stars-control" id="starsControl" role="group" aria-label="별점 선택"></div>
+          </div>
+          <div class="visit-count-control">
+            <label for="visitCount">관람 회차</label>
+            <input class="visit-count-input" id="visitCount" type="number" min="1" max="99" step="1" value="1" inputmode="numeric" aria-label="관람 회차">
+          </div>
+        </div>
+        <p class="hint">1회차는 이미지에 표시되지 않습니다. 2회차부터 별점과 별 아이콘 오른쪽에 회차가 표시됩니다.</p>
+      </div>
+
+      <div class="section">
+        <div class="section-heading"><h2>04 / TYPOGRAPHY</h2><span>기록 글씨 크기</span></div>
+        <div class="field">
+          <label for="metaFontSize">날짜 · 영화관 글씨</label>
+          <div class="range-row">
+            <input id="metaFontSize" type="range" min="20" max="100" step="1" value="66">
+            <span class="range-value" id="metaFontSizeValue">66px</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ratingFontSize">별점 숫자 · 별 크기</label>
+          <div class="range-row">
+            <input id="ratingFontSize" type="range" min="20" max="100" step="1" value="66">
+            <span class="range-value" id="ratingFontSizeValue">66px</span>
+          </div>
+        </div>
+        <p class="hint">하단 글씨의 기본 크기는 66px이며, 필요하면 최대 100px까지 조절할 수 있습니다. 슬라이더를 움직이면 미리보기와 저장되는 PNG에 바로 반영됩니다.</p>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="downloadBtn" disabled>폴라로이드 이미지 저장 ↓</button>
+        <button class="secondary" id="resetBtn" type="button">초기화</button>
+      </div>
+    </section>
+
+    <section class="preview-area">
+      <div class="preview-top">
+        <h2>LIVE PREVIEW</h2>
+        <div class="ratio-control">
+          <label for="ratioSelect">RATIO</label>
+          <select id="ratioSelect" aria-label="폴라로이드 비율 선택">
+            <option value="4:5" selected>4 : 5 · PORTRAIT</option>
+            <option value="3:4">3 : 4 · PORTRAIT</option>
+            <option value="2:3">2 : 3 · POSTER</option>
+            <option value="1:1">1 : 1 · SQUARE</option>
+            <option value="5:4">5 : 4 · LANDSCAPE</option>
+            <option value="3:2">3 : 2 · LANDSCAPE</option>
+            <option value="16:9">16 : 9 · WIDE</option>
+            <option value="photo">PHOTO · 원본 사진 비율</option>
+          </select>
+        </div>
+      </div>
+      <div class="canvas-wrap"><canvas id="polaroid" width="1200" height="1500" aria-label="폴라로이드 미리보기"></canvas></div>
+      <p class="preview-caption">사진을 넣으면 미리보기가 업데이트됩니다.<br>완성된 이미지는 PNG 파일로 저장됩니다.</p>
+    </section>
+  </main>
+
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  // 지점명은 주요 체인 공식 극장 안내를 바탕으로 정리한 기본 목록입니다.
+  // 운영 및 지점명은 변경될 수 있으며, 누락 지점은 검색 입력란에 직접 적을 수 있습니다.
+  const cinemas = [
+    // CGV
+    ...`강남|강변|거제|계양|고덕강일|고양백석|광교|광주금남로|광주상무|광주첨단|구로|김포|김해|대구|대구스타디움|대구죽전|대구한일|대구현대|대전|대전탄방|대전터미널|대학로|동대문|동래|동수원|동탄|동탄역|등촌|목포평화광장|방학|배곧|부천|상봉|서면|성신여대입구|세종|센텀시티|소풍|수유|순천신대|스타필드시티위례|신세계경기|신촌아트레온|아시아드|안산|압구정|야탑|양주옥정|여의도|연남|영등포타임스퀘어|오리|왕십리|용산아이파크몰|울산삼산|의정부|인천|인천연수|일산|전주고사|전주효자|제주|제주노형|중계|창원더시티|천안터미널|천안펜타포트|천호|청담씨네시티|청주(서문)|청주지웰|춘천|파주운정|평촌|평택|피카디리1958|홍대`.split('|').map(name => ({brand:'CGV', region: regionFor(name, 'CGV'), name})),
+    // 롯데시네마
+    ...`가산디지털|가양|강동|건대입구|김포공항|노원|도곡|독산|서울대입구|수락산|수유|신대방(구로디지털역)|신도림|신림|에비뉴엘(명동)|영등포|용산|월드타워|은평(롯데몰)|중랑|청량리|홍대입구|검단아라|광교|광명(광명사거리)|광명아울렛|구리아울렛|동탄|라페스타|별내|병점|부천(신중동역)|부평갈산|부평역사|북수원(천천동)|산본피트인|서수원|성남중앙(신흥역)|송탄|수원(수원역)|수지|시화(정왕역)|시흥장현|안산(롯데마트)|안산고잔|안산중앙|안성|안양일번가|용인기흥|용인역북|위례|의정부민락|인덕원|인천아시아드|인천터미널|진접|파주롯데아울렛|파주야당|파주운정|판교(창조경제밸리)|평촌(범계역)|하남미사|향남|당진|대전(백화점)|대전관저|대전센트럴|서산|서청주(아울렛)|아산터미널|오송|천안불당|천안청당|청주용암|충주(모다아울렛)|광주(백화점)|광주광산|광주첨단|군산나운|군산몰|수완(아울렛)|익산모현|전주(백화점)|전주송천|전주평화|충장로|경주황성|구미공단|대구광장|대구율하|대구현풍|동성로|상인|상주|성서|영주|영천|포항|프리미엄구미센트럴|프리미엄안동|프리미엄칠곡|거창|광복|김해부원|김해아울렛(장유)|동래|동부산아울렛|마산(합성동)|부산명지|부산본점|부산장림|사천|센텀시티|양산물금|엠비씨네(진주)|오투(부산대)|울산(백화점)|울산성남|진주혁신(롯데몰)|진해|창원|통영|프리미엄경남대|프리미엄해운대(장산역)|강릉|남원주|동해|속초|원주무실|춘천|서귀포|제주연동`.split('|').map(name => ({brand:'롯데시네마', region: regionFor(name, '롯데시네마'), name})),
+    // 메가박스 주요 지점
+    ...`강남|강동|군자|동대문|상봉|성수|센트럴|코엑스|홍대|목동|신촌|이수|상암월드컵경기장|고양스타필드|김포한강신도시|남양주|남양주현대아울렛스페이스원|동탄|백석|부천스타필드시티|분당|수원|수원AK플라자|안성스타필드|안산중앙|용인기흥|의정부민락|일산벨라시타|킨텍스|파주출판도시|평택|하남스타필드|고양|광명AK플라자|금정AK플라자|미사강변|별내|송도|영통|인천논현|인천연수|청라지젤|검단|대전|대전신세계아트앤사이언스|세종나성|천안|천안터미널|청주성안길|청주지웰시티|충주|대구신세계|대구이시아|대구칠성로|경산하양|구미강동|포항|부산대|부산극장|사상|서면|장산|해운대(장산)|울산|광주상무|광주하남|전주객사|전주혁신|목포|순천|원주|춘천석사|강릉|제주|창원|마산|양산|진주`.split('|').map(name => ({brand:'메가박스', region: regionFor(name, '메가박스'), name})),
+    // 씨네Q 및 제휴 소규모 상영관
+    ...`신도림|청라|남양주다산|전주영화의거리|경주보문|구미봉곡|대구경산|칠곡호이|보은|영덕예주`.split('|').map(name => ({brand:'씨네Q', region: regionFor(name, '씨네Q'), name})),
+    // 독립·예술영화관 (직접 검색·입력도 가능)
+    ...`씨네큐브 광화문|아트나인|서울아트시네마|인디스페이스|KU시네마테크|라이카시네마|에무시네마|필름포럼|더숲아트시네마|광주극장|전주디지털독립영화관|오오극장|영화의전당|미림극장|목포시네마라운지MM`.split('|').map(name => ({brand:'기타', region: regionFor(name, '기타'), name}))
+  ];
+
+  function regionFor(name, brand) {
+    const s = name.replace(/[()（）]/g,'');
+    if (/미사강변/.test(s)) return '경기';
+    const groups = [
+      ['서울', /강남|강변|강동|고덕강일|건대|가산|가양|구로|도곡|독산|서울대|수락산|수유|신대방|신도림|신림|명동|영등포|용산|월드타워|은평|중랑|청량리|홍대|대학로|동대문|등촌|방학|상봉|성신|불광|미아|목동|신촌|이수|상암|코엑스|센트럴|군자|성수|압구정|여의도|연남|왕십리|중계|천호|청담|피카디리|씨네큐브|아트나인|서울아트|인디스페이스|KU시네마테크|라이카|에무시네마|필름포럼|더숲/],
+      ['경기', /광교|광명|구리|동탄|라페스타|별내|병점|부천|북수원|산본|서수원|성남|송탄|수원|수지|시화|시흥|안산|안성|안양|용인|위례|의정부|인덕원|진접|파주|판교|평촌|하남|향남|고양|김포|남양주|백석|분당|일산|킨텍스|평택|배곧|야탑|오리|양주|미사|스타필드|범계|영통|금정|군포|화성/],
+      ['인천', /검단|인천|청라|송도|계양|부평|미림극장/], ['강원', /강릉|남원주|동해|속초|원주|춘천/],
+      ['대전', /대전/], ['세종', /세종/], ['충북', /서청주|오송|청주|충주|보은/], ['충남', /당진|서산|아산|천안|공주/],
+      ['대구', /대구|동성로|상인|성서|이시아|칠성|경산|오오극장/], ['부산', /부산|광복|동래|동부산|사상|서면|장산|해운대|센텀|영화의전당/],
+      ['울산', /울산/], ['경북', /경주|구미|상주|영주|영천|포항|안동|칠곡/], ['경남', /거창|김해|마산|사천|양산|진주|진해|창원|통영/],
+      ['광주', /광주|충장로|수완|광주극장/], ['전북', /전주|군산|익산/], ['전남', /목포|순천|여수|남원/], ['제주', /제주|서귀포/]
+    ];
+    for (const [region, re] of groups) if (re.test(s)) return region;
+    return '기타';
+  }
+
+  const canvas = document.getElementById('polaroid');
+  const ctx = canvas.getContext('2d');
+  const photoInput = document.getElementById('photoInput');
+  const posterMovieInput = document.getElementById('posterMovie');
+  const posterFormatInput = document.getElementById('posterFormat');
+  const uploadBox = document.getElementById('uploadBox');
+  const uploadTitle = document.getElementById('uploadTitle');
+  const zoomInput = document.getElementById('zoom');
+  const zoomValue = document.getElementById('zoomValue');
+  const dateInput = document.getElementById('movieDate');
+  const brandInput = document.getElementById('brand');
+  const regionInput = document.getElementById('region');
+  const cinemaInput = document.getElementById('cinema');
+  const hallFormatInput = document.getElementById('hallFormat');
+  const cinemaOptions = document.getElementById('cinemaOptions');
+  const ratioSelect = document.getElementById('ratioSelect');
+  const metaFontSizeInput = document.getElementById('metaFontSize');
+  const metaFontSizeValue = document.getElementById('metaFontSizeValue');
+  const ratingFontSizeInput = document.getElementById('ratingFontSize');
+  const ratingFontSizeValue = document.getElementById('ratingFontSizeValue');
+  const visitCountInput = document.getElementById('visitCount');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const toast = document.getElementById('toast');
+  let photo = null;
+  let rating = 4.5;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let pointer = null;
+  let toastTimer;
+  let photoRect = {x: 64, y: 76, w: 1072, h: 1139};
+
+  const ratioDimensions = {
+    '4:5': [1200, 1500],
+    '3:4': [1200, 1600],
+    '2:3': [1200, 1800],
+    '1:1': [1200, 1200],
+    '5:4': [1200, 960],
+    '3:2': [1200, 800],
+    '16:9': [1200, 675]
+  };
+
+  function applyRatio() {
+    const width = 1200;
+    if (ratioSelect.value === 'photo' && photo) {
+      const x = 64;
+      const top = 76;
+      const photoWidth = width - x * 2;
+      const photoHeight = Math.max(180, Math.round(photoWidth * photo.height / photo.width));
+      const footer = getFooterMetrics(width).bottomZone;
+      canvas.width = width;
+      canvas.height = top + photoHeight + footer;
+    } else {
+      const [w, h] = ratioDimensions[ratioSelect.value] || ratioDimensions['4:5'];
+      canvas.width = w;
+      canvas.height = h;
+    }
+    draw();
+  }
+  ratioSelect.addEventListener('change', applyRatio);
+
+  // 날짜 기본값은 오늘 날짜(브라우저의 현지 시간 기준).
+  const now = new Date();
+  dateInput.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2300);
+  }
+
+  function filteredCinemas() {
+    const brand = brandInput.value;
+    const region = regionInput.value;
+    return cinemas.filter(item => (brand === '전체' || item.brand === brand) && (region === '전체' || item.region === region));
+  }
+
+  function updateCinemaOptions() {
+    const list = filteredCinemas();
+    cinemaOptions.innerHTML = '';
+    const seen = new Set();
+    list.forEach(item => {
+      const label = item.brand === '기타' ? item.name : `${item.brand} ${item.name}`;
+      if (seen.has(label)) return;
+      seen.add(label);
+      const option = document.createElement('option');
+      option.value = label;
+      cinemaOptions.appendChild(option);
+    });
+    // 직접 입력한 값은 보존합니다.
+  }
+  brandInput.addEventListener('change', updateCinemaOptions);
+  regionInput.addEventListener('change', updateCinemaOptions);
+  updateCinemaOptions();
+
+  function posterSearchQuery() {
+    const title = posterMovieInput.value.trim();
+    const format = posterFormatInput.value.trim();
+    if (!title) {
+      showToast('먼저 영화 제목을 입력해 주세요.');
+      posterMovieInput.focus();
+      return null;
+    }
+    return [title, format, '포스터'].filter(Boolean).join(' ');
+  }
+
+  function openSearch(url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  document.getElementById('googleImageSearchBtn').addEventListener('click', () => {
+    const query = posterSearchQuery();
+    if (!query) return;
+    openSearch(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`);
+  });
+  posterMovieInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      document.getElementById('googleImageSearchBtn').click();
+    }
+  });
+
+  function drawStarPath(context, cx, cy, outerR, innerR) {
+    context.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
+    }
+    context.closePath();
+  }
+
+  function drawRatingStars(context, x, y, size, value, gap) {
+    for (let i = 0; i < 5; i++) {
+      const sx = x + i * (size + gap);
+      drawStarPath(context, sx + size/2, y + size/2, size/2, size*.23);
+      context.fillStyle = '#e7e1d7';
+      context.fill();
+      const fraction = Math.max(0, Math.min(1, value - i));
+      if (fraction > 0) {
+        context.save();
+        context.beginPath();
+        context.rect(sx, y, size * fraction, size);
+        context.clip();
+        drawStarPath(context, sx + size/2, y + size/2, size/2, size*.23);
+        context.fillStyle = '#bd875d';
+        context.fill();
+        context.restore();
+      }
+    }
+  }
+
+  function drawPlaceholder(context, x, y, w, h) {
+    context.fillStyle = '#eeeae2';
+    context.fillRect(x, y, w, h);
+    context.strokeStyle = '#d9d2c7';
+    context.lineWidth = 2;
+    context.setLineDash([8, 9]);
+    context.strokeRect(x + 28, y + 28, w - 56, h - 56);
+    context.setLineDash([]);
+    context.fillStyle = '#9c9589';
+    context.textAlign = 'center';
+    context.font = '700 24px sans-serif';
+    context.fillText('YOUR PHOTO GOES HERE', x + w/2, y + h/2 - 4);
+    context.font = '17px sans-serif';
+    context.fillText('사진을 업로드해 주세요', x + w/2, y + h/2 + 32);
+  }
+
+  function drawCover(image, x, y, w, h) {
+    const base = Math.max(w / image.width, h / image.height);
+    const scale = base * zoom;
+    const dw = image.width * scale;
+    const dh = image.height * scale;
+    const overflowX = Math.max(0, dw - w);
+    const overflowY = Math.max(0, dh - h);
+    const dx = x + (w - dw) / 2 - panX * overflowX;
+    const dy = y + (h - dh) / 2 - panY * overflowY;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.drawImage(image, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  function formatDate(value) {
+    if (!value) return 'DATE NOT SET';
+    const [y,m,d] = value.split('-');
+    return `${y}. ${m}. ${d}.`;
+  }
+
+  function displayCinema() {
+    const val = cinemaInput.value.trim();
+    if (!val) return 'THEATER NOT SET';
+    const format = hallFormatInput.value;
+    return format && format !== '일반관' ? `${val} · ${format}` : val;
+  }
+
+  const FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif';
+
+  function fontString(size) {
+    return `700 ${size}px ${FONT_STACK}`;
+  }
+
+  // 텍스트는 자르지 않습니다. 우선 글씨를 축소해 한 줄에 맞추고,
+  // 그래도 길면 글자 단위로 줄바꿈해 끝까지 표시합니다.
+  function fitText(text, baseSize, maxWidth, minSize = 16) {
+    let size = baseSize;
+    for (; size >= minSize; size--) {
+      ctx.font = fontString(size);
+      if (ctx.measureText(text).width <= maxWidth) {
+        return { size, lines: [text] };
+      }
+    }
+    size = minSize;
+    ctx.font = fontString(size);
+    const lines = [];
+    let line = '';
+    for (const char of Array.from(text)) {
+      const candidate = line + char;
+      if (line && ctx.measureText(candidate).width > maxWidth) {
+        lines.push(line.trimEnd());
+        line = char.trimStart();
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line.trimEnd());
+    return { size, lines: lines.length ? lines : [''] };
+  }
+
+  function currentVisitCount() {
+    const n = Number.parseInt(visitCountInput.value, 10);
+    return Number.isFinite(n) ? Math.max(1, Math.min(99, n)) : 1;
+  }
+
+  function getFooterMetrics(width = canvas.width) {
+    const margin = 64;
+    const available = width - margin * 2;
+    const baseMetaSize = Number(metaFontSizeInput.value || 66);
+    const requestedRatingSize = Number(ratingFontSizeInput.value || 66);
+    const dateText = formatDate(dateInput.value);
+    const cinemaText = displayCinema();
+    const dateFit = fitText(dateText, baseMetaSize, available * 0.34);
+    const cinemaFit = fitText(cinemaText, baseMetaSize, available * 0.63);
+    const cinemaLineHeight = Math.ceil(cinemaFit.size * 1.22);
+    const visitCount = currentVisitCount();
+    const visitLabel = visitCount >= 2 ? `${visitCount}회차` : '';
+    const ratingText = `${rating.toFixed(1)}/5`;
+    let ratingFontSize = requestedRatingSize;
+    let visitFontSize = Math.max(20, Math.round(ratingFontSize * 0.56));
+    let starSize = Math.round(ratingFontSize * 1.24);
+    let starGap = Math.max(4, Math.round(ratingFontSize * 0.21));
+    // 회차 표기가 추가되어도 별점 행이 오른쪽에서 잘리지 않도록 크기를 자동으로 맞춥니다.
+    for (; ratingFontSize > 16; ratingFontSize--) {
+      visitFontSize = Math.max(20, Math.round(ratingFontSize * 0.56));
+      starSize = Math.round(ratingFontSize * 1.24);
+      starGap = Math.max(4, Math.round(ratingFontSize * 0.21));
+      ctx.font = fontString(ratingFontSize);
+      const numberWidth = ctx.measureText(ratingText).width;
+      ctx.font = fontString(visitFontSize);
+      const visitWidth = visitLabel ? ctx.measureText(visitLabel).width + Math.max(14, Math.round(ratingFontSize * 0.28)) : 0;
+      const rowWidth = numberWidth + Math.max(10, Math.round(ratingFontSize * 0.5)) + 5 * starSize + 4 * starGap + visitWidth;
+      if (rowWidth <= available) break;
+    }
+    const lineCount = Math.max(1, cinemaFit.lines.length);
+    const required = (lineCount * cinemaLineHeight + starSize + 45) / 0.67;
+    const bottomZone = Math.max(300, Math.ceil(required));
+    return { dateFit, cinemaFit, cinemaLineHeight, starSize, starGap, ratingFontSize, bottomZone, lineCount, visitLabel, visitFontSize };
+  }
+
+  function getCanvasLayout() {
+    const W = canvas.width, H = canvas.height;
+    const margin = 64;
+    const top = Math.min(76, Math.round(H * 0.075));
+    const footer = getFooterMetrics(W);
+    const bottomZone = Math.min(footer.bottomZone, Math.max(220, H - top - 180));
+    const rect = { x: margin, y: top, w: W - margin * 2, h: Math.max(180, H - top - bottomZone) };
+    const row1Y = rect.y + rect.h + Math.round(bottomZone * 0.33);
+    const row2Y = row1Y + footer.lineCount * footer.cinemaLineHeight + footer.starSize * 0.9;
+    return { rect, row1Y, row2Y, margin, footer };
+  }
+
+  function draw() {
+    const W = canvas.width, H = canvas.height;
+    const layout = getCanvasLayout();
+    photoRect = layout.rect;
+    const {x, y, w, h} = photoRect;
+    const left = layout.margin;
+    const right = W - layout.margin;
+    const footer = layout.footer;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fffefa';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#eeeae2'; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W-2, H-2);
+
+    if (photo) drawCover(photo, x, y, w, h);
+    else drawPlaceholder(ctx, x, y, w, h);
+
+    // 첫째 줄: 날짜는 왼쪽, 영화관과 특별관은 오른쪽 정렬.
+    ctx.fillStyle = '#25231f';
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.font = fontString(footer.dateFit.size);
+    ctx.fillText(footer.dateFit.lines[0], left, layout.row1Y);
+
+    ctx.textAlign = 'right';
+    ctx.font = fontString(footer.cinemaFit.size);
+    footer.cinemaFit.lines.forEach((line, index) => {
+      ctx.fillText(line, right, layout.row1Y + index * footer.cinemaLineHeight);
+    });
+
+    // 둘째 줄: 점수와 별 다섯 개를 한 줄에 표시.
+    const ratingFontSize = footer.ratingFontSize;
+    const starSize = footer.starSize;
+    const starGap = footer.starGap;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#25231f';
+    ctx.font = fontString(ratingFontSize);
+    const ratingText = `${rating.toFixed(1)}/5`;
+    ctx.fillText(ratingText, left, layout.row2Y);
+    const ratingWidth = ctx.measureText(ratingText).width;
+    const starsX = left + ratingWidth + Math.max(10, Math.round(ratingFontSize * 0.5));
+    drawRatingStars(ctx, starsX, layout.row2Y - starSize * 0.9, starSize, rating, starGap);
+    if (footer.visitLabel) {
+      const starsWidth = 5 * starSize + 4 * starGap;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#7b756b';
+      ctx.font = fontString(footer.visitFontSize);
+      const visitBaseline = layout.row2Y - Math.round((ratingFontSize - footer.visitFontSize) * 0.2);
+      ctx.fillText(footer.visitLabel, starsX + starsWidth + Math.max(14, Math.round(ratingFontSize * 0.28)), visitBaseline);
+    }
+  }
+
+  function setRating(value) {
+    rating = Math.max(0, Math.min(5, Math.round(value * 2) / 2));
+    renderRatingControls();
+    draw();
+  }
+
+  function renderRatingControls() {
+    const wrap = document.getElementById('starsControl');
+    wrap.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const pair = document.createElement('div');
+      pair.className = 'star-pair';
+      pair.setAttribute('aria-label', `${i+1}번째 별`);
+      for (let half = 0; half < 2; half++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `star-half ${half === 0 ? 'left' : 'right'}`;
+        const fill = rating >= i + (half === 0 ? .5 : 1) ? '#bd875d' : '#ddd7cc';
+        btn.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2.7 22.6 12h10.2l-8.2 6.8 3 10.1L18 23.2 8.4 28.9l3-10.1L3.2 12h10.2L18 2.7Z" fill="${fill}"/></svg>`;
+        btn.title = `${(i + (half === 0 ? .5 : 1)).toFixed(1)}점`;
+        btn.setAttribute('aria-label', `${(i + (half === 0 ? .5 : 1)).toFixed(1)}점`);
+        btn.addEventListener('click', () => setRating(i + (half === 0 ? .5 : 1)));
+        pair.appendChild(btn);
+      }
+      wrap.appendChild(pair);
+    }
+    const number = document.createElement('span');
+    number.className = 'rating-number';
+    number.textContent = `${rating.toFixed(1)} / 5`;
+    wrap.appendChild(number);
+  }
+
+  function loadFile(file) {
+    if (!file) return;
+    if (!['image/jpeg','image/png','image/webp','image/gif','image/avif'].includes(file.type)) {
+      showToast('JPG, PNG, WEBP, GIF, AVIF 형식의 이미지를 선택해 주세요.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const image = new Image();
+      image.onload = () => {
+        photo = image; zoom = 1; panX = 0; panY = 0;
+        zoomInput.value = '1'; zoomValue.textContent = '1.00×';
+        uploadTitle.textContent = file.name.length > 27 ? file.name.slice(0,24) + '…' : file.name;
+        downloadBtn.disabled = false;
+        if (ratioSelect.value === 'photo') applyRatio();
+        else draw();
+      };
+      image.onerror = () => showToast('이미지를 불러오지 못했습니다. 다른 파일을 선택해 주세요.');
+      image.src = reader.result;
+    };
+    reader.onerror = () => showToast('파일을 읽지 못했습니다.');
+    reader.readAsDataURL(file);
+  }
+
+  photoInput.addEventListener('change', e => loadFile(e.target.files[0]));
+  uploadBox.addEventListener('dragover', e => { e.preventDefault(); uploadBox.classList.add('dragover'); });
+  uploadBox.addEventListener('dragleave', () => uploadBox.classList.remove('dragover'));
+  uploadBox.addEventListener('drop', e => { e.preventDefault(); uploadBox.classList.remove('dragover'); loadFile(e.dataTransfer.files[0]); });
+
+  // 이미지 검색 결과에서 복사한 이미지를 Ctrl+V로 바로 불러옵니다.
+  document.addEventListener('paste', e => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageItem = items.find(item => item.type && item.type.startsWith('image/'));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (file) {
+      e.preventDefault();
+      loadFile(file);
+      showToast('복사한 포스터 이미지를 불러왔습니다.');
+    }
+  });
+
+  zoomInput.addEventListener('input', () => {
+    zoom = Number(zoomInput.value); zoomValue.textContent = `${zoom.toFixed(2)}×`; draw();
+  });
+  metaFontSizeInput.addEventListener('input', () => {
+    metaFontSizeValue.textContent = `${metaFontSizeInput.value}px`;
+    if (ratioSelect.value === 'photo') applyRatio(); else draw();
+  });
+  ratingFontSizeInput.addEventListener('input', () => {
+    ratingFontSizeValue.textContent = `${ratingFontSizeInput.value}px`;
+    if (ratioSelect.value === 'photo') applyRatio(); else draw();
+  });
+  [dateInput, cinemaInput, visitCountInput].forEach(el => el.addEventListener('input', () => { if (ratioSelect.value === 'photo') applyRatio(); else draw(); }));
+  visitCountInput.addEventListener('change', () => { visitCountInput.value = String(currentVisitCount()); if (ratioSelect.value === 'photo') applyRatio(); else draw(); });
+  hallFormatInput.addEventListener('change', () => { if (ratioSelect.value === 'photo') applyRatio(); else draw(); });
+  [brandInput, regionInput].forEach(el => el.addEventListener('change', draw));
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!photo) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * sx, y = (e.clientY - rect.top) * sy;
+    if (x < photoRect.x || x > photoRect.x + photoRect.w || y < photoRect.y || y > photoRect.y + photoRect.h) return;
+    pointer = {x:e.clientX, y:e.clientY};
+    canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!pointer || !photo) return;
+    const rect = canvas.getBoundingClientRect();
+    const dx = (e.clientX - pointer.x) * canvas.width / rect.width;
+    const dy = (e.clientY - pointer.y) * canvas.height / rect.height;
+    const base = Math.max(photoRect.w / photo.width, photoRect.h / photo.height) * zoom;
+    const overflowX = Math.max(1, photo.width * base - photoRect.w);
+    const overflowY = Math.max(1, photo.height * base - photoRect.h);
+    panX = Math.max(-.5, Math.min(.5, panX - dx / overflowX));
+    panY = Math.max(-.5, Math.min(.5, panY - dy / overflowY));
+    pointer = {x:e.clientX, y:e.clientY}; draw();
+  });
+  function stopDrag() { pointer = null; canvas.classList.remove('dragging'); }
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+
+  downloadBtn.addEventListener('click', () => {
+    if (!photo) return;
+    draw();
+    canvas.toBlob(blob => {
+      if (!blob) { showToast('이미지를 저장하지 못했습니다.'); return; }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const date = dateInput.value || 'movie-memory';
+      const movieSlug = posterMovieInput.value.trim().replace(/[\\/:*?"<>|]/g, '-').slice(0, 40);
+      link.href = url; link.download = `movie-polaroid-${movieSlug ? movieSlug + '-' : ''}${date}.png`;
+      document.body.appendChild(link); link.click(); link.remove();
+      URL.revokeObjectURL(url);
+      showToast('폴라로이드 이미지를 저장했습니다.');
+    }, 'image/png');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    photo = null; zoom = 1; panX = 0; panY = 0; rating = 4.5;
+    photoInput.value = ''; zoomInput.value = '1'; zoomValue.textContent = '1.00×';
+    metaFontSizeInput.value = '66'; metaFontSizeValue.textContent = '66px';
+    visitCountInput.value = '1';
+    ratingFontSizeInput.value = '66'; ratingFontSizeValue.textContent = '66px';
+    uploadTitle.textContent = '사진 또는 영화 포스터를 업로드하세요';
+    dateInput.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    brandInput.value = '전체'; regionInput.value = '전체'; cinemaInput.value = '';
+    hallFormatInput.value = '일반관';
+    posterMovieInput.value = ''; posterFormatInput.value = '';
+    downloadBtn.disabled = true; renderRatingControls(); applyRatio();
+    showToast('입력 내용을 초기화했습니다.');
+  });
+
+  renderRatingControls();
+  applyRatio();
+})();
+</script>
+</body>
+</html>
